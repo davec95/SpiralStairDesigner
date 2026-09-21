@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IRC Spiral Stair Checker v1.32 — Spiral Stair Headroom Calculator</title>
+<title>IRC Spiral Stair Checker v1.33 — Spiral Stair Headroom Calculator</title>
 <!-- Security: CSP meta tags (client-side mitigation) -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -155,7 +155,7 @@ td.headroom-open { color: var(--muted); font-style: italic; }
 <body>
 <div class="page-header">
     <div>
-        <h1>IRC Spiral Stair Checker v1.32</h1>
+        <h1>IRC Spiral Stair Checker v1.33</h1>
         <div class="subtitle">Spiral Stair Headroom Calculator — nose-to-soffit at each step</div>
     </div>
     <div class="control-group theme-toggle">
@@ -268,8 +268,9 @@ td.headroom-open { color: var(--muted); font-style: italic; }
     <p><b>Orientation offset</b> rotates the whole plan 0–359° (1° steps). 0° = step 1 heel at the top. Positive offset is in the climb direction. <b>CW/CCW</b> is ascent as viewed from above.</p>
     <p>Step #0 = ground at 0°. Steps #1…N−1 are pie treads. <b>Rises</b> N is floor-to-floor count including the last rise onto the platform; uniform rise = floor-to-floor / N, constrained to 7.00–9.5″. <b>Height</b> of pie i = i × rise. Platform height = N × rise = floor-to-floor. Open well = nothing in plan above that nose.</p>
     <p>IRC R311.7.2 minimum is 78" (6'8"), measured vertically from the nosing.</p>
-    <p><b>Walkline</b> is 12" out from the narrow end of the tread (pole radius + pole-to-tread gap + 12"), not from pole center. Walkline depth means <b>nosing to nosing at the walkline</b>: r_wl · θ_rad = (2π r_wl) / treads-per-turn. Color on the plan spiral and header badge: green when depth &gt; 6.75", orange when exactly 6.75", and red when less than 6.75". The walkline check requires depth ≥ 6¾" and radius ≤ 24½" (center of pole to walkline).</p>
+    <p><b>Walkline</b> is 12" out from the narrow end of the tread (pole radius + pole-to-tread gap + 12"), not from pole center. Walkline depth means <b>nosing to nosing at the walkline</b>: r_wl · θ_rad = (2π r_wl) / treads-per-turn. Color on the plan spiral and header badge: green when depth > 6.75", orange when exactly 6.75", and red when less than 6.75". The walkline check requires depth ≥ 6¾" and radius ≤ 24½" (center of pole to walkline).</p>
     <p><b>Plate</b> remains the usable tread arc length at the walkline: going + nosing overhang. It is reported in the summary for reference, but is not used for the walkline depth color.</p>
+    <p><b>References</b> <a href="https://www.youtube.com/watch?v=Wz6xsS3pMMY" target="_blank">Spiral Stairway Building Codes</a></p>
 </div>
 
 <script>
@@ -648,7 +649,11 @@ function drawViz(THETA, RISE, TREAD_THICK, WALK_RAD, RADIUS, POLE_RAD, TREAD_INN
     ctx.textAlign = 'left';
     ctx.fillText('PLAN VIEW — Top Down (color = nose headroom)', margin, titleH);
 
-    const planScale = Math.min(planW - 80, H - 80) / (2 * RADIUS + 20);
+    const stepsPerRev = 360 / THETA;
+    const maxRevNum = nPies > 0 ? Math.floor((nPies - 1) / stepsPerRev) : 0;
+    const labelRevExtra = 2; // inches past the first-rev numbers — just enough to unstack
+    const labelOutset = 8 + maxRevNum * labelRevExtra;
+    const planScale = Math.min(planW - 80, H - 80) / (2 * (RADIUS + labelOutset) + 16);
     const planCx = margin + planW / 2;
     const planCy = margin + H / 2;
 
@@ -687,6 +692,7 @@ function drawViz(THETA, RISE, TREAD_THICK, WALK_RAD, RADIUS, POLE_RAD, TREAD_INN
         const ccwArc = climbCCW;
         const stepData = steps.find(s => s.num === i);
         const color = stepData ? stepColor(stepData.headroom) : '#3498db';
+        const revNum = Math.floor((i - 1) / stepsPerRev);
 
         ctx.strokeStyle = color;
         ctx.lineWidth = 3;
@@ -717,7 +723,8 @@ function drawViz(THETA, RISE, TREAD_THICK, WALK_RAD, RADIUS, POLE_RAD, TREAD_INN
 
         const midPlan = ((i - 1) + 0.5) * THETA;
         const midA = planToCanvas(midPlan, ORIENT);
-        const labelR = (RADIUS + 8) * planScale;
+        // After the first 360°, sit pie numbers 2" farther out so they don't stack on rev 1.
+        const labelR = (RADIUS + 8 + revNum * labelRevExtra) * planScale;
         // Nose sample point: FRONT of the tread at i·θ on the walkline (not the midpoint / heel).
         const noseA = planToCanvas(i * THETA, ORIENT);
         const nx = planCx + WALK_RAD * planScale * Math.cos(noseA);
